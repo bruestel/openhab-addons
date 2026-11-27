@@ -22,11 +22,11 @@ import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.eclipse.jetty.client.BufferingResponseListener;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.Request;
-import org.eclipse.jetty.client.api.Result;
-import org.eclipse.jetty.client.util.BufferingResponseListener;
-import org.eclipse.jetty.client.util.StringContentProvider;
+import org.eclipse.jetty.client.Request;
+import org.eclipse.jetty.client.Result;
+import org.eclipse.jetty.client.StringRequestContent;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
@@ -160,8 +160,8 @@ public class PullPointSubscriber {
             return;
         }
         Request request = httpClient.newRequest(baseUrl + path).method(HttpMethod.POST)
-                .header(HttpHeader.AUTHORIZATION, authorization)
-                .content(new StringContentProvider(OnvifMessages.CONTENT_TYPE, body, StandardCharsets.UTF_8))
+                .headers(h -> h.put(HttpHeader.AUTHORIZATION, authorization))
+                .body(new StringRequestContent(OnvifMessages.CONTENT_TYPE, body, StandardCharsets.UTF_8))
                 .timeout(timeoutSeconds, TimeUnit.SECONDS);
         if (onSuccess != null) {
             pendingRequest = request;

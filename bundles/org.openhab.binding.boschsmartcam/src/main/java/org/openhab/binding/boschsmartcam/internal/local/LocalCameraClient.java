@@ -27,10 +27,10 @@ import java.util.stream.Collectors;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.client.api.Request;
-import org.eclipse.jetty.client.util.StringContentProvider;
+import org.eclipse.jetty.client.Request;
+import org.eclipse.jetty.client.StringRequestContent;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
@@ -121,10 +121,9 @@ public class LocalCameraClient {
      *         the camera names none
      */
     public @Nullable String getModelCode() throws BoschSmartCamException {
-        byte[] content = send(
-                httpClient.newRequest(baseUrl + OnvifMessages.DEVICE_SERVICE_PATH).method(HttpMethod.POST)
-                        .content(new StringContentProvider(OnvifMessages.CONTENT_TYPE,
-                                OnvifMessages.GET_DEVICE_INFORMATION, StandardCharsets.UTF_8)),
+        byte[] content = send(httpClient.newRequest(baseUrl + OnvifMessages.DEVICE_SERVICE_PATH).method(HttpMethod.POST)
+                .body(new StringRequestContent(OnvifMessages.CONTENT_TYPE, OnvifMessages.GET_DEVICE_INFORMATION,
+                        StandardCharsets.UTF_8)),
                 OnvifMessages.DEVICE_SERVICE_PATH);
         try {
             return OnvifMessages.parseModel(content);
@@ -185,7 +184,7 @@ public class LocalCameraClient {
 
     private byte[] send(Request request, String pathAndQuery) throws BoschSmartCamException {
         try {
-            ContentResponse response = request.header(HttpHeader.AUTHORIZATION, authorization)
+            ContentResponse response = request.headers(h -> h.put(HttpHeader.AUTHORIZATION, authorization))
                     .timeout(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS).send();
             if (response.getStatus() != HttpStatus.OK_200) {
                 throw new BoschSmartCamException(

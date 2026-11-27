@@ -28,12 +28,12 @@ import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.client.api.Request;
-import org.eclipse.jetty.client.api.Response;
-import org.eclipse.jetty.client.util.InputStreamResponseListener;
-import org.eclipse.jetty.client.util.StringContentProvider;
+import org.eclipse.jetty.client.InputStreamResponseListener;
+import org.eclipse.jetty.client.Request;
+import org.eclipse.jetty.client.Response;
+import org.eclipse.jetty.client.StringRequestContent;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
@@ -172,9 +172,9 @@ public class BoschSmartCamApi {
         if (!url.startsWith(API_BASE_URL + "/")) {
             throw new BoschSmartCamException("Refusing to fetch media outside the Bosch cloud: " + url);
         }
+        String authorization = "Bearer " + tokenProvider.getAccessToken();
         InputStreamResponseListener listener = new InputStreamResponseListener();
-        httpClient.newRequest(url).method(HttpMethod.GET)
-                .header(HttpHeader.AUTHORIZATION, "Bearer " + tokenProvider.getAccessToken())
+        httpClient.newRequest(url).method(HttpMethod.GET).headers(h -> h.put(HttpHeader.AUTHORIZATION, authorization))
                 .timeout(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS).send(listener);
         try {
             Response response = listener.get(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -250,11 +250,13 @@ public class BoschSmartCamApi {
 
     private String execute(HttpMethod method, String path, @Nullable String body) throws BoschSmartCamException {
         String url = API_BASE_URL + path;
-        Request request = httpClient.newRequest(url).method(method)
-                .header(HttpHeader.AUTHORIZATION, "Bearer " + tokenProvider.getAccessToken())
-                .header(HttpHeader.ACCEPT, CONTENT_TYPE_JSON).timeout(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        String authorization = "Bearer " + tokenProvider.getAccessToken();
+        Request request = httpClient.newRequest(url).method(method).headers(h -> {
+            h.put(HttpHeader.AUTHORIZATION, authorization);
+            h.put(HttpHeader.ACCEPT, CONTENT_TYPE_JSON);
+        }).timeout(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         if (body != null) {
-            request.content(new StringContentProvider(CONTENT_TYPE_JSON, body, StandardCharsets.UTF_8));
+            request.body(new StringRequestContent(CONTENT_TYPE_JSON, body, StandardCharsets.UTF_8));
         }
 
         logger.trace("Sending {} {}", method, url);
